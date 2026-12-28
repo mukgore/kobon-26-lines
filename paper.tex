@@ -1,0 +1,215 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,microtype,enumitem,xurl}
+\usepackage[hidelinks]{hyperref}\hypersetup{pdftitle={Excluding 205 triangles for 26 lines or pseudolines: a conditional, computer-assisted result},pdfauthor={Youngjun Cho}}
+\newtheorem{theorem}{Theorem}\newtheorem{lemma}[theorem]{Lemma}\newtheorem{proposition}[theorem]{Proposition}\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}\newtheorem{hyp}{Imported statement}\renewcommand{\thehyp}{D\arabic{hyp}}
+\newcommand{\Kps}{K_{\mathrm{ps}}}\newcommand{\G}{\mathcal G}\newcommand{\dd}{\mathfrak d}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\input{numbers}
+\title{Excluding 205 triangles for 26 lines or pseudolines:\\ a conditional, computer-assisted result}
+\author{Youngjun Cho}
+\date{28 December 2026\\[4pt]{\normalsize Preprint, not peer reviewed. Licence: CC BY 4.0}}
+\begin{document}\maketitle
+\begin{abstract}
+How many bounded triangular faces can an arrangement of $26$ lines or pseudolines have? Arrangements with $204$ are known, and the bound $\lfloor n(3n-7)/9\rfloor$ gives at most $205$. We give a computer-assisted argument that $205$ is impossible, for pseudolines with crossings of any multiplicity. \textbf{This is not the first proof.} R.~Parpalak obtained the case $n=26$ earlier, and has a more general argument for all even $n\ge10$ that needs no computer search. Our argument was found independently and finishes the proof in a different way. \textbf{The result is conditional.} It relies on structural statements from an earlier unrefereed public draft by Parpalak, on which his own proof is also based, and on a case reduction and SAT models that have not been refereed. If all of these are correct, the maximum for $n=26$ is $204$. The reduction leaves $16+35$ cases without points of multiplicity four or more, and two small local cases with such a point. All were found unsatisfiable, and the unsatisfiability proofs were checked with the formally verified checker \code{cake\_lpr}. \textbf{Use of AI.} The argument, programs, computations and text were produced by Claude, an AI system made by Anthropic. The author chose the direction and decided how the work should proceed, and has not independently verified the proof.
+\end{abstract}
+
+\section{Introduction}
+Let $K(n)$ be the maximum number of non-overlapping triangles formed by $n$ straight lines in the plane (the Kobon triangle problem, OEIS A006066 \cite{oeis}). Let $\Kps(n)$ be the maximum number $a_3$ of bounded triangular faces in an arrangement of $n$ pseudolines, where each pair crosses exactly once and any number of pseudolines may pass through a point.
+
+For $n=26$ an arrangement of straight lines with $204$ triangles is known \cite[Thm.~2.1, Fig.~B.8]{pu}. For even $n\ge4$ the bound $a_3\le\lfloor n(3n-7)/9\rfloor$ is proved in the draft \cite{draft}, and independently by Portillo \cite{portillo}, who reports a Lean-checked proof (we did not rerun it). For $n=26$ it gives $205$. Conjecture~5.1 of \cite{pu} predicts $204$ for $n=26$, but the conjecture is false in general: $239$ triangles are possible for $28$ pseudolines, against a predicted $238$ \cite{draft,portillo}. The case $n=26$ therefore needs an argument beyond these two statements.
+
+\begin{theorem}[conditional]\label{main}
+Assume the imported statements D1--D7 of Section~\ref{sec:imp}. Then no arrangement of $26$ pseudolines, with crossings of any multiplicity, has $205$ bounded triangular faces.
+\end{theorem}
+\begin{corollary}[conditional]\label{cor}
+Under the same assumptions $K(26)=\Kps(26)=204$.
+\end{corollary}
+\begin{proof}
+D3 gives $a_3\le205$, Theorem~\ref{main} excludes equality, and \cite{pu} gives $204$ with straight lines. Straight lines may be parallel, which the pseudoline model does not allow. This is harmless: a projective map that sends a suitable line close to the line at infinity to infinity makes all pairs cross at finite points. If that line avoids a disc containing all vertices and bounded faces, and avoids the directions of the given lines, every bounded triangular face stays a bounded triangular face.
+\end{proof}
+
+\paragraph{Priority and relation to Parpalak's proof.}
+On 27 December 2026 Parpalak published a second draft \cite{strict}. It proves $3w\ge n+2$, that is $a_3\le\lfloor(n(3n-7)-2)/9\rfloor$, for all even $n\ge10$ and crossings of any multiplicity, without a computer search. Here $w=n(n-2)-3a_3$. For $n=26$ this is $a_3\le204$. According to its dating note, the case $n=26$ was obtained on 14 December 2026 by a computer enumeration and the general bound on 21 December. The priority for $n=26$ is therefore his, and his result contains Theorem~\ref{main}.
+
+Our computations were completed on 25 December 2026, before that draft was public and without knowledge of it. The two arguments are not independent of each other in full. Both start from the same earlier draft \cite{draft}, and both reduce the problem to the same cases. They differ in how the cases are excluded: \cite{strict} treats a high vertex in its Section~2, our skeleton (b) in Section~3 by a local argument, and our skeleton (a) in Section~4 by a sweep, all by hand, where we use SAT solvers. So the present paper can serve as an independent check of these last steps, but not of the common part. We have not verified \cite{strict} and do not use it.
+
+\paragraph{What is borrowed and what was done here.}
+The phase seam, its charge, the covering lemmas, the local inequalities and the description of six-line components are due to the draft \cite{draft}, which develops \cite{pu}. We cite them and do not reprove them. Done here, independently of \cite{strict}, are the case reduction for $n=26$ (Section~\ref{sec:red}), the treatment of vertices of multiplicity at least four at the relevant value (Section~\ref{sec:high}), and the SAT models and computations (Sections~\ref{sec:sat}--\ref{sec:comp}).
+
+\paragraph{What could be wrong.}
+Three things have to be right, and only the last is machine-checked: (i) the imported statements; (ii) Sections~\ref{sec:red}--\ref{sec:sat}, that is, the reduction and the claim that every arrangement in question satisfies the clauses; (iii) the unsatisfiability of the resulting formulas.
+
+\section{Definitions and imported statements}\label{sec:imp}
+We use the terms of \cite{draft}. All statement numbers with a prefix A or B refer to its file \path{better-bound/MANUSCRIPT-RU.md} (in Russian) at commit \code{7bce072}. Let $n$ be even.
+
+A \emph{segment} is a bounded piece of a pseudoline between neighbouring vertices, and a \emph{ray} is an unbounded end piece. A segment is \emph{unused}, \emph{single} or \emph{double} if it is a side of $0$, $1$ or $2$ bounded triangular faces. A vertex is \emph{simple} if its multiplicity is $2$, \emph{triple} if it is $3$, and \emph{high} if it is at least $4$. Around a vertex of multiplicity $m$ there are $2m$ sectors, each of type T (its face is a bounded triangle) or N. We describe a vertex by its cyclic word, for example TTNN. A half-edge is double, single, or neither, according to whether its two sectors are TT, TN or NN.
+
+The \emph{waste} is $w=n(n-2)-3a_3$. The \emph{phase seam} is the union of all double segments, unused segments and rays. For a connected component $C$ of the seam let $u_C,d_C$ be the numbers of unused and double segments and
+\[Q_C=2u_C-2d_C+2\sum_{v\in C}m(v)(m(v)-2).\]
+Let $p_C$ be the number of double segments with a simple end, $s_C$ the number of single half-edges at vertices of multiplicity $\ge3$, $Z_C$ the number of half-edges at such vertices that are rays or lie on unused segments, and $U_C$ the number of the latter kind only.
+
+The $2n$ ends of the pseudolines are numbered $0,\dots,2n-1$ around the circle at infinity, so that line $i$ has ends $i$ and $i+n$. A component with rays is a \emph{boundary} component, and $E_C$ is its set of ends. A line is \emph{covered} by $C$ if one of its ends is in $E_C$ or its two ends split $E_C$ into two odd parts; $R_C$ is the set of covered lines, and $L_C\supseteq R_C$ the set of lines through vertices of $C$. A \emph{short corner} is a component consisting of one simple vertex and two rays. $\G$ is the set of all other boundary components.
+
+\begin{hyp}[balance; A.6.2, (A.6.3)--(A.6.8), B.1.3]\label{d1} $Q_C$ is even, $Q_C\ge 2U_C$, $Q_C>0$ for components without rays, and $2w=\sum_CQ_C+2\sum_{v\notin\text{seam}}m(v)(m(v)-2)$.\end{hyp}
+\begin{hyp}[covering; A.2.2--A.2.4, (A.7.1)]\label{d2} The sets $R_C$, $C\in\G$, cover all $n$ lines and each $|R_C|$ is even. The two ends in a short corner are neighbours. Consecutive elements of $E_C$ have opposite parity.\end{hyp}
+\begin{hyp}[exact form of the bound; B.1.1, A.10.1]\label{d3} With $U=\sum U_C$,
+\begin{multline*}3w-n-U=\sum_{C\in\G}\bigl(\tfrac32Q_C-U_C-|R_C|\bigr)+\Bigl(\sum_{C\in\G}|R_C|-n\Bigr)\\+\sum_{C\notin\G}\bigl(\tfrac32Q_C-U_C\bigr)+3\!\!\sum_{v\notin\text{seam}}\!\!m(v)(m(v)-2),\end{multline*}
+and every summand on the right is non-negative.\end{hyp}
+\begin{hyp}[components without high vertices; (A.2.2), (A.3.6), A.3.2, A.4.1, (A.4.2), B.2.1, B.2.2]\label{d4} If $C$ is a boundary component without high vertices, then $Q_C=2u_C+p_C+F_C$ with $F_C=Z_C+s_C-2p_C\ge Z_C$, and $|R_C|=Q_C+3-\dd_C$ with
+\[\dd_C=s_4+3h+s_{UU}+I+\tfrac12(F_C+Z_C)+\rho+\varepsilon,\qquad \varepsilon=|L_C|-|R_C| .\]
+All summands are non-negative. Here $s_4$ counts simple vertices TTTT or NNNN, $s_{UU}$ simple vertices TNNN, and $I$ isolated T-sectors at triple vertices, with $2I\le F_C-Z_C$. If $\dd_C=1$ and $C\in\G$, then $C$ has a triple vertex. If $C$ has $t\ge1$ triple vertices and $q$ double segments between them, then $c=3t-q=(3p_C+F_C)/2\ge3$, and $c=3,4,5,6$ forces $t\le1,1,2,4$.\end{hyp}
+\begin{hyp}[high vertices; A.8.1, A.8.3, A.9.1, A.9.2, (A.10.1)--(A.10.7), B.2.5--B.2.7]\label{d5} The formulas and inequalities quoted in Section~\ref{sec:high}, and: if $C\in\G$ has a high vertex and $U_C=0$, then $|R_C|\le\frac32Q_C-1$.\end{hyp}
+\begin{hyp}[six-line blocks; local parts of B.1.5, B.2.1--B.2.4]\label{d6} Let $C\in\G$ have no high vertex, $U_C=0$ and $|R_C|=\frac32Q_C$. Then $Q_C=4$, $|R_C|=6$, and for $n>6$ the component is one of two paths. A \emph{pair} is
+\[\text{ray}-S_1-T_1-S-T_2-S_2-\text{ray},\]
+where $T_1,T_2$ are triple vertices with word TTNTTN, $S_1,S,S_2$ are simple and the four segments are double; $S_1,T_1,S$ lie on one line and $S,T_2,S_2$ on another; and $L_C\setminus R_C=\{B\}$ with $B$ the line $T_1T_2$. A \emph{single} is $\text{ray}-S_1-T-S_2-S_3-\text{ray}$ with $S_1,T,S_2,S_3$ on the line $A$ of the first ray, the second ray on another line, and $L_C=R_C$.\end{hyp}
+\begin{hyp}[position of blocks; arguments of B.3.1, B.3.4, B.4.1]\label{d7} Suppose the sets $R_C$ are disjoint and all components outside $\G$ are short corners. Then a block has ends $w$ and $w+5$ for some $w$ (indices mod $2n$), its lines are those of the ends $w,\dots,w+5$, and the pairs $(w+1,w+2)$, $(w+3,w+4)$, $(w+n,w+n+1)$, $(w+n+2,w+n+3)$, $(w+n+4,w+n+5)$ are short corners. Moreover no block is a single.\end{hyp}
+
+The draft states D6 and D7 for arrangements with $3w=n$. We need them under the weaker hypotheses above, and we checked that its proofs use nothing more. In B.2.2 the case called type~II forces $n=6$, which is excluded here because $n=26$. In B.3.1 and B.4.1 only the disjointness of the $R_C$ and the absence of components other than $\G$ and short corners are used.
+
+\section{Reduction for \texorpdfstring{$n=26$, $a_3=205$}{n=26, a3=205}}\label{sec:red}
+Now $w=26\cdot24-615=9$ and $3w-n=1$. By D3 the four sums on the right add up to $1-U\le1$.
+
+\begin{itemize}[nosep]
+\item A vertex of multiplicity $m\ge3$ outside the seam would contribute $3m(m-2)\ge9$. There is none.
+\item A component without rays has $\frac32Q_C-U_C\ge Q_C\ge2$. There is none, so every component outside $\G$ is a short corner.
+\item $\sum|R_C|-n$ is even, so it is $0$ and the sets $R_C$ are disjoint.
+\item Hence $\sum_{C\in\G}(\frac32Q_C-|R_C|)=1$. The terms are non-negative integers, because $|R_C|$ and $Q_C$ are even and $\frac32Q_C-|R_C|\geq U_C$. So exactly one component $D$ has $\frac32Q_D-|R_D|=1$, and all others have $\frac32Q_C=|R_C|$ and $U_C=0$.
+\end{itemize}
+By D5 the other components have no high vertex, so by D6 and D7 they are pairs. If there are $k$ of them, then $Q_D=18-4k$ and $|R_D|=26-6k$, because $\sum Q_C=2w=18$.
+
+Suppose $D$ has no high vertex. Then $|R_D|-Q_D=8-2k=3-\dd_D\le3$, so $k\ge3$.
+
+\paragraph{Skeleton (a): $k=4$, $Q_D=2$, $|R_D|=2$.} Suppose $D$ has a triple vertex. Then $2u+p+F=2$ and $3p+F\ge6$, so $p=2$, $u=F=0$ and $c=3$. Part (c) of the proof of A.4.1 then gives a line crossing exactly four others, that is $n=5$, a contradiction. So $D$ has no triple vertex, hence no double segment, and $u=1$. A vertex NNNN would need at least two unused segments, since a line has at most one ray at a vertex. So $D$ is a path ray\,--\,$S$\,--\,$S'$\,--\,ray with two TNNN vertices. Its two rays lie on different lines $a,b$ and its segment $SS'$ on a third line. Since $R_D=\{a,b\}$, the ends of $D$ are neighbours. Rotate the numbering so that these ends are $0$ and $1$. The four pairs then occupy the lines $2$--$7$, $8$--$13$, $14$--$19$, $20$--$25$. By D7 their other ends are matched among themselves, so the remaining ends $26$ and $27$ form a short corner. Each window lies on one of the two sides, which gives $2^4=16$ cases. The only unused segment joins lines $0$ and $1$, and the only triple vertices are the eight vertices of the pairs.
+
+\paragraph{Skeleton (b): $k=3$, $Q_D=6$, $|R_D|=8$.} Here $\dd_D=1$, so $D$ has a triple vertex. From $2u+p+F=6$, $F\ge Z$, $F+Z\in\{0,2\}$ and the bounds on $t$ in D4, the possible $(u,p,F,Z)$ are
+\[(0,6,0,0),\ (1,4,0,0),\ (2,2,0,0),\ (0,5,1,1),\ (1,3,1,1),\ (0,4,2,0).\]
+(The tuple $(1,2,2,0)$ also has $c\ge3$, but then $c=4$ and $t=(4+q)/3\ge2$, which D4 forbids.) So $u\le2$. Also $\varepsilon\le1$, so every triple point or unused segment of $D$ involves at most one line outside $R_D$. For the tuples with $Z=1$, a ray of $D$ may start at a triple vertex; the SAT model has to allow this.
+
+It remains to place the three windows. The $52$ ends contain three windows $w,\dots,w+5$ whose sets of lines are disjoint. Up to rotation and reflection of the $52$ ends there are $35$ placements (\code{windows.py}). We put no condition on the ends of the eight lines of $R_D$: each may be a ray of $D$ or lie in a short corner. So one formula for each placement covers skeleton (b).
+
+\paragraph{A finer case list.} For a cross-check we also listed the possible sets $E_D$. Counting half-edges on rays and unused segments gives
+\[|E_D|=\#\mathrm{TTNN}+2\,\#\mathrm{TNNN}+4\,\#\mathrm{NNNN}+Z-2u\le6,\]
+since $\#\mathrm{TTNN}\le p$ and $\#\mathrm{TNNN}+\#\mathrm{NNNN}\le1$, where a TNNN vertex needs $u\ge1$ (otherwise it is a short corner) and an NNNN vertex needs $u\ge2$. The sets of size $2$, $4$ or $6$ that cover exactly the eight lines and leave ends that can be matched into short corners give $784$ patterns up to rotation and reflection. Two separately written programs give the same list. Theorem~\ref{main} does not depend on this list.
+
+\section{A vertex of multiplicity four or more}\label{sec:high}
+Now let $D$ have a high vertex. By Section~\ref{sec:red} all high vertices are in $D$, and $\frac32Q_D-|R_D|=1$, so $Q_D\equiv2\pmod4$. We drop the index $D$. For a vertex $v$ let $P_v$ be the number of T-sectors with two double sides. Put $x=s/2$, $z=s_4$ and $\kappa=x+\sum_{m(v)\ge4}P_v-p$, and
+\[\Psi=3h+s_{UU}+I+\rho+\varepsilon+u+\tfrac32Z-U,\qquad \Lambda=3+\tfrac32Q-U-|R|.\]
+All of $x,z,\kappa,\Psi$ are $\geq 0$. Since $\frac32Q-|R|=1$, we have $\Lambda=4-U$, and D3 gives $U\le1$. So $(\Lambda,U)$ is $(4,0)$ or $(3,1)$. Let $b$ be the number of vertices of multiplicity four with all eight sectors T (\emph{full}). From the draft we use, writing sums over the high vertices that are not full,
+\begin{align}
+\Lambda&=z+\Psi+\tfrac x2+\tfrac{3\kappa}2-b+\sum_v\bigl[(m-3)(3m-1)-\tfrac32P_v\bigr],\label{lam}\\
+\Lambda&\ge\tfrac z2+\Psi+\tfrac{3x}8+\tfrac{9\kappa}8+\sum_v\bigl[(m-3)(3m-1)-\tfrac{13}8P_v\bigr],\label{lam2}\\
+p+a&\le s+2\eta+4z_H,\qquad z_H\le z,\label{fan}\\
+z_H+2\eta&\le2\kappa\quad\text{if all high vertices are full.}\label{eta}
+\end{align}
+Here $a=\#\mathrm{TTNN}$, $z_H$ counts TTTT vertices joined to a high vertex by a double segment, and $\eta$ counts T-sectors at high vertices whose two sides are double with simple far ends. The draft proves \eqref{fan} and \eqref{eta} as B.2.5 and B.2.6 in a section that assumes $U=0$. We also use them for $U=1$. This is legitimate: their proofs assign double half-edges to single half-edges and to sectors counted by $\eta$, using only A.8.1, A.8.3 and A.9.1--A.9.3, which do not assume $U=0$, and no step refers to unused segments.
+
+\begin{lemma}\label{notfull} All high vertices are full.\end{lemma}
+\begin{proof}
+In \eqref{lam2} a high vertex that is not full contributes at least $\frac{47}4$ if $m\ge5$, at least $\frac92$ if $m=4$ and $P_v\le4$, and $\frac{23}8$ if $m=4$ and $P_v=5$, that is, if its word has exactly one N. As $\Lambda\le4$, there is at most one such vertex, and it has seven T-sectors. It has two single half-edges, so $x\ge1$. Now \eqref{lam} reads $2z+2\Psi+x+3\kappa=2\Lambda+2b-7$, and (A.10.1) reads $8b\le x+3\kappa+5+4z$.
+
+If $\Lambda=3$, these give $z\geq 3b-2+\Psi$ and $2z\le2b-2$, so $b=0$, but then $2z+2\Psi+x+3\kappa=-1$, impossible.
+
+If $\Lambda=4$, they give $z\ge3b-3+\Psi$ and $2z\le2b$, so $b\le1$. For $b=0$ we get $x=1$ and $z=\Psi=\kappa=0$, hence $Q=2u+Z+x+\kappa+3=4$, contradicting $Q\equiv2\pmod 4$. For $b=1$ we have $2z+2\Psi+x+3\kappa=3$ with $z\ge\Psi$. If $z=1$, then $x=1$ and again $Q=4$. Otherwise $z=\Psi=\kappa=0$ and $x=3$, so $p=x+13=16$ and \eqref{fan} gives $\eta\ge5$. As $\kappa=0$, a full vertex has no sector counted by $\eta$ (A.8.1, A.8.3), so all five sectors with two double sides at the other vertex are counted. Then six consecutive double half-edges there have simple far ends. At a simple far end the two neighbouring triangle sides lie on one line, so one line meets eight consecutive directions at the vertex, and therefore meets a line through the vertex twice, a contradiction.
+\end{proof}
+
+\begin{proposition}\label{three} $D$ has exactly one high vertex, it is full, $u=Z=0$, $h=\rho=\varepsilon=I=s_{UU}=0$, $D$ has exactly two ends, both at TTNN vertices, and its parameters are one of
+\begin{center}\begin{tabular}{ccccccccc}\toprule
+$Q$&$|R|=|L|$&$\kappa$&$x$&$z$&$z_H$&$\eta$&$p$&$s$\\\midrule
+6&8&2&4&0&0&2&10&8\\ 6&8&1&5&1&1&0&12&10\\ 10&14&0&10&0&0&0&18&20\\\bottomrule\end{tabular}\end{center}
+\end{proposition}
+\begin{proof}
+By Lemma~\ref{notfull}, \eqref{lam} gives $2z+x+3\kappa+2\Psi=2\Lambda+2b$, and $p=x+8b-\kappa$, $Q=2u+Z+x+\kappa$. Combining \eqref{fan} and \eqref{eta},
+\[8b+a\le x+\kappa+2\eta+4z_H\le x+3\kappa+3z_H=2\Lambda+2b-2z-2\Psi+3z_H,\]
+so $6b+a+2\Psi\le2\Lambda+3z_H-2z\le2\Lambda+z$.
+
+If $\Lambda=3$, then $U=1$, so $u,Z\ge1$ and $2\Psi\ge3$. Hence $z\ge6b-3$, while $2z\le2b+3$, which is impossible for $b\ge1$.
+
+If $\Lambda=4$ and $b\ge2$, then $z\ge6b-8$ and $2z\le2b+8$ leave only $b=2$. There $3z_H-2z\ge4$ gives $z\ge z_H\ge4$, so $\kappa\ge2$ by \eqref{eta}, and $2z+3\kappa\ge14>12$. So $b=1$ and
+\[2z+x+3\kappa+2\Psi=10,\qquad 8-\kappa+a\le x+2\eta+4z_H,\qquad z_H+2\eta\le2\kappa .\]
+This has finitely many solutions, which we listed by program (\code{params.py}). There are $33$ tuples $(z,x,\kappa,u,Z,\Psi,z_H,\eta,a)$ that satisfy these conditions and $Q\equiv2\pmod4$. We discard a tuple if
+
+(i) $D$ would have fewer than two ends. Ends arise only from $Z$, from TTNN vertices, and from TNNN or NNNN vertices, and the number of ends is at most $a+Z+2s_{UU}+4(z-z_H)-2u$. If $u=0$, the number is $a+Z$: a TNNN or NNNN vertex has two or four N\,N half-edges, and without unused segments all of them would be rays, so the vertex would be a component by itself and not part of $D$;
+
+(ii) $s=0$ but $0<Z<6$. A multiple vertex with both T- and N-sectors has a single half-edge;
+
+(iii) $|L|=|R|+\varepsilon<6$. The full vertex $H$ lies on four lines. A line not through $H$ meets at most four of the eight directions at $H$, so the outer sides of the eight triangles at $H$ lie on at least two further lines, and these belong to $L$.
+
+Exactly the three tuples in the table remain. In each of them $a=2$.
+\end{proof}
+
+\paragraph{The local problem.} In the three cases let $k=|R|=|L|\in\{8,14\}$. The two rays are on different lines, since otherwise all $26$ lines would be covered. So we may number the ends of $D$ as $0$ and $k-1$, and $L$ consists of the lines $0,\dots,k-1$. As in D7, the ends $1,\dots,k-2$ form the short corners $(1,2),(3,4),\dots$, and the ends $n,\dots,n+k-1$ form the corners $(n,n+1),(n+2,n+3),\dots$. Restrict the arrangement to these $k$ lines. Nothing relevant is lost:
+
+\begin{itemize}[nosep]
+\item A multiple vertex lying on two lines of $L$ belongs to $D$. It lies in the seam; if it were in a pair $C$, then two lines of $L_C$ would be in $R_D$, but $R_C\cap R_D=\emptyset$ and $|L_C\setminus R_C|=1$. So all its lines are in $L$.
+\item A double segment on a line of $L$ belongs to $D$, because the double segments of a pair $C$ lie on lines of $R_C$.
+\item At a multiple vertex of $D$ there is no isolated T-sector ($I=0$). So each T-sector has a double side, whose far end is in $D$, and all three lines of its triangle are in $L$. The same holds at simple vertices with a double half-edge.
+\end{itemize}
+Thus the restricted arrangement has one full vertex of multiplicity four and otherwise only simple and triple vertices. No triple vertex has two adjacent N-sectors or an isolated T-sector. A simple vertex with a double half-edge is TTTN or TTTT, except for the first vertices of lines $0$ and $k-1$, which are TTNN. For $k=14$ there are also no TTTT vertices, exactly $s/2=10$ N-sectors at triple vertices, and exactly $(p-2)/2=8$ vertices TTTN. Both problems turn out to be unsatisfiable (Section~\ref{sec:comp}). For $k=8$ the counts are not needed. For $k=14$ they are essential: without them the model has solutions. The case $k=14$ therefore really depends on Proposition~\ref{three}.
+
+\section{SAT models}\label{sec:sat}
+We only need one direction: every arrangement of the required kind yields a satisfying assignment. Lines are numbered from top to bottom at the left. For $i<j<k$ a sign $\chi(i,j,k)\in\{+,-,0\}$ says whether the crossing of $i,j$ comes before that of $i,k$ on line $i$, after it, or coincides with it. For four lines, the four signs in lexicographic order have at most one sign change; if exactly one of them is $0$, this holds for either replacement of the zero; if two are $0$, all four are, and the four lines are concurrent. These are the usual conditions for signotopes \cite{fw}, extended to multiple points. From the signs we define when two crossings are neighbours on a line, and a triple of lines can bound a triangular face only if its three crossings are pairwise neighbours. The ends in short corners fix the first or last crossings of the lines concerned.
+
+\paragraph{Skeletons (a) and (b).} The clauses state the following.
+\begin{enumerate}[nosep]
+\item All vertices have multiplicity at most three, and all short corners are as prescribed.
+\item For each pair, $S_1,T_1,S$ and $S_2,T_2,S$ are consecutive on the lines of its two rays, starting from the ray, and $T_1,T_2$ are triple points on a common further line with word TTNTTN. The common line is the line $B$ of D6; it lies outside the window. The seven lines of $L_C$ are distinct, so the four inner lines of the window are, in some order, the third lines through $T_1$ and $T_2$ and the second lines through $S_1$ and $S_2$. The order is left open.
+\item In skeleton (a) there are no other triple points, so there are at most eight (this is also stated as a clause). In (b) any other triple point involves at least two of the eight lines of $R_D$.
+\item Every bounded segment is a side of a triangular face. The exceptions are, in (a), segments between lines $0$ and $1$, and in (b), at most two segments, each involving at least two of the eight lines. If an unused segment ends at a triple vertex, the model counts it twice, once for each other line there. This is safe, since then $Z\geq 1$, so $u=1$ and only one end is triple.
+\item Rays are exempt from the previous condition. In (a) every ray starts at a simple vertex, as shown in Section~\ref{sec:red}, and the clauses say so. In (b) a ray of $D$ may start at a simple or at a triple vertex: a half-edge is exempt when no crossing on its line lies strictly beyond its vertex.
+\end{enumerate}
+This is encoding E2. In (b) the short corners prescribed in item 1 are only those of the three pairs. An older encoding E1 of the same cases uses more. For each pair it fixes the roles of the inner lines, the complete order of the crossings among the six lines, and nine triangular faces (six formed by these lines and three with $B$), as derived in Section~4.2 of part~B, which contains B.4.2--B.4.5. For (b) it prescribes one of the $784$ end patterns, and it states that at most one line outside $R_D$ passes through vertices of $D$, which holds because $\varepsilon\le1$. The proof of Theorem~\ref{main} uses only the local model and E2, so it does not depend on B.4.2--B.4.5.
+
+The file \code{CLAUSES.md} in the repository (see the end of the paper) lists every line of code that produces clauses, with the statement it encodes and its justification. A program (\code{clause\_audit.py}) attributes each clause of a formula of every type to such a line and checks that the list is complete.
+
+\section{Computations}\label{sec:comp}
+\begin{center}\small\begin{tabular}{lrll}\toprule
+Case family&Formulas&Encoding&Result\\\midrule
+Vertex of multiplicity 4, $k=8$ and $k=14$&2&local model&all unsatisfiable\\
+Skeleton (a)&16&E2&all unsatisfiable\\
+Skeleton (a)&16&E1&all unsatisfiable\\
+Skeleton (b)&35&E2&all unsatisfiable\\
+Skeleton (b)&784&E1&all unsatisfiable (solver only)\\\bottomrule\end{tabular}\end{center}
+
+For the \CertTotal{} formulas in the first four rows, CaDiCaL 3.1.1 \cite{cadical} produced an LRAT proof, and \code{cake\_lpr} \cite{cakelpr}, a checker whose correctness is itself formally verified, accepted every one of them. The proofs take \CertGB{} GB in total and are not archived. The repository records the SHA-256 hash of each formula and scripts that regenerate formulas and proofs. The last row rests on the solver Glucose~4, called through PySAT \cite{pysat}, without proof checking.
+
+\paragraph{A note on proof checking.} In an earlier run we used \code{lrat-check} from the \code{drat-trim} repository (commit \code{2e3b2dc}). That program accepts a final empty clause without checking its justification: we removed the justification from a valid proof, and it still reported success. The same behaviour was described earlier in \cite{mat}. We therefore do not rely on it. The checker \code{cake\_lpr} rejected the damaged proof.
+
+\paragraph{Controls against an over-constrained model.} An unsatisfiable formula proves nothing if the model wrongly excludes real arrangements. We ran these tests.
+\begin{itemize}[nosep]
+\item On $1500$ random line arrangements with triple points, with all signs fixed, the clauses of E2 on used segments are satisfiable exactly from the true number of unused segments on. In $868$ of them a ray starts at a triple point.
+\item The same holds with a pair present. We took known arrangements of $14$ pseudolines with $54$ triangles \cite{draft} and changed them at random away from the pair. In two runs we tested $80$ arrangements each, half of them with a ray that starts at a triple point.
+\item Two known arrangements of $28$ pseudolines with $239$ triangles, taken from \cite{draft}, contain three pairs, and each has five unused segments. With their signs fixed, E2 is satisfiable when five unused segments are allowed and unsatisfiable when four are allowed, with the ends of $D$ prescribed as well as left free.
+\item Without fixed signs, the formulas of skeleton (b) become satisfiable when a condition is relaxed. For the windows starting at the ends $0$, $8$, $16$, allowing seven unused segments instead of two is enough: there is an arrangement of $26$ pseudolines with three pairs and seven unused segments, each involving two of the eight lines. Raising the number is not enough for every placement. Without any bound on the number, $6$ of the $35$ placements are satisfiable and $29$ are not. For the windows at $0$, $6$, $12$, solutions appear when unused segments, or further triple points, may involve only one of the eight lines.
+\item With four windows and the lines $0$, $1$ free, the model for skeleton (b) also covers skeleton (a), with weaker conditions. All $16$ cases are again unsatisfiable (solver only).
+\item With the signs of our own straight-line arrangements of $20$ lines with $117$ triangles fixed, E1 (without pair constraints) is satisfiable exactly from the true number of unused segments on, and it reports $117$ triangles.
+\item For $25$ random line arrangements with one point of multiplicity four, the local model reproduces all T-sectors.
+\item On $6000$ random line arrangements with $4\le n\le12$, often with multiple points, D1--D3, the identities (A.7.5)--(A.7.6) and the bound of B.2.7 held without exception. This is weak evidence for the inequalities near equality, because in this sample every component with a high vertex had $\Lambda>8$.
+\end{itemize}
+
+\paragraph{A corrected error.} An earlier, unpublished version of E2 wrongly required every ray of $D$ to start at a simple vertex, and so omitted the tuple $(0,5,1,1)$ and part of $(1,3,1,1)$. A review by another instance of the same AI system found this. The old clause fails the first two controls in every arrangement with a ray that starts at a triple point. Those controls were added afterwards, and all formulas for skeleton (b) were replaced and solved again.
+
+\section{Limitations}
+The draft \cite{draft} is a research draft, which itself states that its proofs have not been formally verified. An error in D1--D7 would undermine the result. The reduction in Sections~\ref{sec:red}--\ref{sec:high} and the translation into clauses were written and rechecked by instances of the same AI system, which is not independent review. The error described above shows that such mistakes can pass several checks. The two encodings share the imported statements and the reduction, so their agreement does not test those. We would welcome corrections. The method does not extend directly to other values of $n$, since the number of cases depends on $3w-n$ and on the number of components.
+
+\section*{Use of artificial intelligence}
+Claude (Anthropic), run as an AI agent, developed the argument, wrote and ran all programs, checked the literature and wrote this text. The author posed the goal, chose the direction and decided how the work should proceed, and has not independently verified the proof. Claude is not listed as an author, because an AI system cannot take responsibility for the content. The imported draft also states that AI models were used in its preparation.
+
+\section*{Data and code}
+The repository \url{https://github.com/mukgore/kobon-26-lines} contains this paper, all programs, the list of $784$ patterns, the result of every case and instructions for reproduction. The drafts \cite{draft,strict} and their data are not redistributed. The two controls that need them read files from the authors' repository.
+
+\begin{thebibliography}{99}\small
+\bibitem{pu} R. Parpalak and D. Utkin. Non-simple arrangements of lines and pseudolines with many triangles. arXiv:2611.03096v1, 2026. \url{https://arxiv.org/abs/2611.03096}
+\bibitem{draft} R. Parpalak (repository owner; the file names no author). Upper bounds for the number of triangular faces in affine pseudoline arrangements (research draft, in Russian, version of 11 December 2026). File \path{better-bound/MANUSCRIPT-RU.md} and data in the repository \url{https://github.com/parpalak/kobon-even-draft}, commit 7bce072, 2026.
+\bibitem{strict} R. Parpalak (repository owner; the file names no author). Strengthening of the upper bound: $3w\ge n+2$ (research draft, in Russian, 27 December 2026). File \path{better-bound/STRICT-BOUND-RU.md} in the same repository, version of commit 28a703c, 2026. \url{https://github.com/parpalak/kobon-even-draft/blob/master/better-bound/STRICT-BOUND-RU.md}
+\bibitem{portillo} P. Portillo. Twenty-eight pseudolines with 239 bounded triangles (papers and Lean files). \url{https://github.com/PatricioPortillo/lean-math-results}, commit 82615aa, 2026.
+\bibitem{oeis} OEIS Foundation Inc. Sequence A006066, Kobon triangles. \url{https://oeis.org/A006066}, accessed 25 December 2026.
+\bibitem{fw} S. Felsner and H. Weil. Sweeps, arrangements and signotopes. \emph{Discrete Applied Mathematics} 109(1--2):67--94, 2001. \url{https://doi.org/10.1016/S0166-218X(00)00232-8}
+\bibitem{cadical} A. Biere, T. Faller, K. Fazekas, M. Fleury, N. Froleyks and F. Pollitt. CaDiCaL 2.0. In \emph{Computer Aided Verification (CAV 2024)}, Springer, pp.~133--152, 2024. \url{https://doi.org/10.1007/978-3-031-65627-9_7}
+\bibitem{cakelpr} Y. K. Tan, M. J. H. Heule and M. O. Myreen. cake\_lpr: Verified propagation redundancy checking in CakeML. In \emph{TACAS 2021}, LNCS 12652, pp.~223--241, 2021. \url{https://doi.org/10.1007/978-3-030-72013-1_12}
+\bibitem{pysat} A. Ignatiev, A. Morgado and J. Marques-Silva. PySAT: A Python toolkit for prototyping with SAT oracles. In \emph{SAT 2018}, pp.~428--437, 2018. \url{https://doi.org/10.1007/978-3-319-94144-8_26}
+\bibitem{mat} A. T. Mat. Eleven lines cannot form 33 Kobon triangles: an independent SAT check. Zenodo, record 24105026, 2026. \url{https://zenodo.org/records/24105026}
+\end{thebibliography}
+\end{document}
